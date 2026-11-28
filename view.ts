@@ -42,9 +42,6 @@ export const SERVICE_COLOURS: Record<string, string> = {
   WhatsApp: "#25d366",
   Gmail: "#ea4335",
   Outlook: "#0078d4",
-  Instagram: "#e1306c",
-  LinkedIn: "#0a66c2",
-  Messenger: "#0084ff",
   Trello: "#0079bf",
 };
 

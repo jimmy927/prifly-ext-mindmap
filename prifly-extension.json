@@ -17,15 +17,7 @@
       "default": "ODI / Artemis product; Partners & integrations: Teamtailor, Jobylon, Intelliplan, Eltel; prifly: prifly and its extensions; Proxy & datamining; Finance: Fortnox, Pleo, bokföring, invoices; Family & friends"
     }
   ],
-  "reads": [
-    "whatsapp_chats",
-    "gmail_search",
-    "outlook_search",
-    "instagram_inbox",
-    "linkedin_my_conversations",
-    "messenger_threads",
-    "trello_cards"
-  ],
+  "reads": ["whatsapp_chats", "gmail_search", "outlook_search", "trello_cards"],
   "panels": [
     {
       "id": "map",

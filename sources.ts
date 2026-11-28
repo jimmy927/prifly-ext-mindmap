@@ -136,29 +136,12 @@ export const SOURCES: readonly Source[] = [
     args: () => ({}),
     keep: keepCard,
   },
-  // Driven through the reader's browser: read less often.
-  {
-    tool: "instagram_inbox",
-    service: "Instagram",
-    kind: "conversation",
-    everyMs: 15 * MINUTE,
-    args: () => ({}),
-  },
-  {
-    tool: "linkedin_my_conversations",
-    service: "LinkedIn",
-    kind: "conversation",
-    everyMs: 15 * MINUTE,
-    args: () => ({}),
-  },
-  {
-    tool: "messenger_threads",
-    service: "Messenger",
-    kind: "conversation",
-    everyMs: 15 * MINUTE,
-    args: () => ({}),
-  },
+  // Never Instagram, LinkedIn or Messenger: those tools drive the reader's own
+  // signed-in browser, and a background poll of them got a Facebook account blocked.
 ];
+
+/** Item ids of conversations once read from the browser-driven services; a saved map may still hold them. */
+export const REMOVED_ITEM_ID = /^c:(?:messenger|instagram|linkedin)_/;
 
 /** What a source last gave: its items, when it was read, and why it failed if it did. */
 type Read = { at: number; items: Item[]; error: string | null };
@@ -295,7 +278,7 @@ export class Sources {
     return [...this.reads.values()].flatMap((read) => read.items);
   }
 
-  /** The services that could not be read, for the footer: "Instagram (not installed)". */
+  /** The services that could not be read, for the footer: "Outlook (not installed)". */
   skipped(): string[] {
     if (this.read === null) return [];
     return this.sources.flatMap((source) => {

@@ -34,8 +34,8 @@ click outside or a choice, and stays inside the window.
   what it is linked to, each as "Open <title> in <service>": its Trello card (the
   card's `sessionId`) and the conversations it has a related or ticket link to.
 - **A card or a conversation** opens in the reader's own browser: "Open in
-  Trello", "Open in Gmail", "Open in WhatsApp", "Open in Outlook", "Open in
-  Instagram", "Open in LinkedIn", "Open in Messenger", when the item has a link.
+  Trello", "Open in Gmail", "Open in WhatsApp", "Open in Outlook", when the
+  item has a link.
   An item with nowhere to open shows one greyed line, "Nothing to open".
 
 Links go to the operating system's browser through `api.openUrl` (prifly's
@@ -117,7 +117,6 @@ is hidden; nothing is read for a closed map. Each ask starts what is due:
 | ----------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
 | Sessions (`api.sessions()`)                                                                                 | every 15 s, so a new session shows within 15 s                                     |
 | WhatsApp, Gmail (`is:starred OR (is:unread in:inbox)`), Outlook (received in the last 3 days), Trello cards | every 5 min                                                                        |
-| Instagram, LinkedIn, Messenger (they drive your browser)                                                    | every 15 min                                                                       |
 | Grouping and naming (`api.llm.ask`, the fast tier)                                                          | one call when the items changed, at most once a minute                             |
 | Summary lines (`api.llm.ask`, the fast tier)                                                                | batches of 20, only for items whose text is new or changed, one batch per page ask |
 
@@ -147,10 +146,13 @@ tools list is left out:
   cards in any other column that a session carries (`sessionId`), such as
   "Avvaktar" or "Denna Månad". Cards with no session in those other columns
   stay out. At most 15.
-- **Outlook, Instagram, LinkedIn, Messenger**: as listed, kept when they match
-  a session or had a message in the last 3 days. At most 20 conversations in
-  all, Gmail first, then the best session matches.
+- **Outlook**: as listed, kept when it matches a session or had a message in
+  the last 3 days. At most 20 conversations in all, Gmail first, then the best
+  session matches.
 - **Telegram** is not read.
+- **Instagram, LinkedIn and Messenger** are never read: their tools drive the
+  reader's own signed-in browser, and a background poll got a Facebook account
+  blocked. A map saved with items from them drops those items when it loads.
 
 Conversations and cards need prifly's `read-tools` feature, and the solid links
 and brief summaries its `session-facts` feature. On a prifly without them the map

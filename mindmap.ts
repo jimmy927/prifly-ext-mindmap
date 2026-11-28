@@ -37,7 +37,7 @@ import { askOf, type Failure, modelLine } from "./llm";
 import { appLinkOf, linkOf, menuFor, openerOf, openRequest, opensApps } from "./opening";
 import { Placements } from "./placements";
 import { sessionItems } from "./sessions";
-import { Sources } from "./sources";
+import { REMOVED_ITEM_ID, Sources } from "./sources";
 import { type Picked, pick, relatedOf } from "./topics";
 import { type FactSession, type Item, type Link, readToolOf, type Sorting } from "./types";
 import { buildView, type MapView, restrictView } from "./view";
@@ -152,11 +152,18 @@ export class MindMap {
     for (const name of OLD_STATE) void state?.delete(name).catch(() => undefined);
     const map = await state?.get<SavedMap>(MAP_STATE).catch(() => undefined);
     if (map !== undefined && Array.isArray(map.view?.nodes) && typeof map.at === "number") {
-      this.good = map;
-      this.remember(
+      // A map saved before Instagram, LinkedIn and Messenger were dropped: their circles go.
+      const view = restrictView(
         map.view,
-        map.view.themes.map((theme) => theme.id),
+        new Set(map.view.nodes.filter((n) => !REMOVED_ITEM_ID.test(n.id)).map((n) => n.id)),
       );
+      if (view !== null) {
+        this.good = { ...map, view };
+        this.remember(
+          view,
+          view.themes.map((theme) => theme.id),
+        );
+      }
     }
   }
 

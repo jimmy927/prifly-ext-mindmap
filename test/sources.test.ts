@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
 import { parseListing } from "../parse";
 import {
   GMAIL_QUERY,
@@ -139,6 +140,32 @@ describe("trello_cards", () => {
   });
 });
 
+describe("no browser-driven source", () => {
+  const BROWSER_TOOL = /^(?:messenger_|instagram_|linkedin_)/;
+
+  test("no source reads a Messenger, Instagram or LinkedIn tool, and the manifest lists none", () => {
+    const tools = [...SOURCES.map((s) => s.tool), gmailSource().tool];
+    expect(tools).toContain("whatsapp_chats");
+    expect(tools.filter((tool) => BROWSER_TOOL.test(tool))).toEqual([]);
+    const manifest = JSON.parse(
+      readFileSync(new URL("../prifly-extension.json", import.meta.url), "utf8"),
+    ) as { reads: string[] };
+    expect(manifest.reads).toContain("whatsapp_chats");
+    expect(manifest.reads.filter((tool) => BROWSER_TOOL.test(tool))).toEqual([]);
+  });
+
+  test("refreshing the real sources calls none of them", async () => {
+    const calls: string[] = [];
+    const s = new Sources(async (name) => {
+      calls.push(name);
+      return "[]";
+    });
+    await s.refresh(NOW);
+    expect(calls.length).toBeGreaterThan(0);
+    expect(calls.filter((tool) => BROWSER_TOOL.test(tool))).toEqual([]);
+  });
+});
+
 describe("the sources", () => {
   const sources: Source[] = [
     {
@@ -149,8 +176,8 @@ describe("the sources", () => {
       args: () => ({}),
     },
     {
-      tool: "instagram_inbox",
-      service: "Instagram",
+      tool: "outlook_search",
+      service: "Outlook",
       kind: "conversation",
       everyMs: 900_000,
       args: () => ({}),
@@ -161,25 +188,25 @@ describe("the sources", () => {
     const calls: string[] = [];
     const read = async (name: string) => {
       calls.push(name);
-      if (name === "instagram_inbox") throw new Error("Unknown tool instagram_inbox");
+      if (name === "outlook_search") throw new Error("Unknown tool outlook_search");
       return "- **Ada** `a1` · 2026-11-02 11:00 UTC\n  hello";
     };
     const s = new Sources(read, sources);
     await s.refresh(NOW);
     expect(s.items().map((i) => i.id)).toEqual(["c:whatsapp_chats:a1"]);
-    expect(s.skipped()).toEqual(["Instagram (not installed)"]);
+    expect(s.skipped()).toEqual(["Outlook (not installed)"]);
     // One listing call each, and not again until due.
     await s.refresh(NOW + 60_000);
-    expect(calls).toEqual(["whatsapp_chats", "instagram_inbox"]);
+    expect(calls).toEqual(["whatsapp_chats", "outlook_search"]);
     await s.refresh(NOW + 300_000);
-    expect(calls).toEqual(["whatsapp_chats", "instagram_inbox", "whatsapp_chats"]);
+    expect(calls).toEqual(["whatsapp_chats", "outlook_search", "whatsapp_chats"]);
   });
 
   test("a chat tool answering with an error as text is named, not read as no chats", async () => {
     const s = new Sources(async () => "Not signed in.", sources);
     await s.refresh(NOW);
     expect(s.items()).toEqual([]);
-    expect(s.skipped()).toEqual(["WhatsApp (Not signed in.)", "Instagram (Not signed in.)"]);
+    expect(s.skipped()).toEqual(["WhatsApp (Not signed in.)", "Outlook (Not signed in.)"]);
   });
 
   test("without read tools nothing is read and nothing is named", async () => {
