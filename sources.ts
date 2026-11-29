@@ -140,9 +140,6 @@ export const SOURCES: readonly Source[] = [
   // signed-in browser, and a background poll of them got a Facebook account blocked.
 ];
 
-/** Item ids of conversations once read from the browser-driven services; a saved map may still hold them. */
-export const REMOVED_ITEM_ID = /^c:(?:messenger|instagram|linkedin)_/;
-
 /** What a source last gave: its items, when it was read, and why it failed if it did. */
 type Read = { at: number; items: Item[]; error: string | null };
 

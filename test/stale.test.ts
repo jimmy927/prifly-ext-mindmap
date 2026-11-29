@@ -98,24 +98,31 @@ test("a saved map never shows an item that is no longer on the map", async () =>
   expect(shown.map.footer.sessions).toBe(2);
 });
 
-test("a map saved with Instagram, LinkedIn and Messenger circles loads without them", async () => {
+test("a saved map's Instagram, LinkedIn and Messenger circles, theme and legend entries drop off", async () => {
   const sessions = three();
   const options = { sessions, ask: model().ask, features: ["state", "llm-ask"] };
   const api = fakeApi(options);
   goodMap(await settled(new MindMap(api), NOW));
   await new Promise((done) => setTimeout(done, 0));
 
-  // What an older version saved: conversations of the services no longer read.
+  // What an older version saved: conversations of the services no longer read, in a theme of their own.
   const saved = await api.state?.get<{ view: MapView; at: number }>("map");
   const first = saved?.view.nodes[0];
-  if (saved === undefined || first === undefined) throw new Error("no saved map");
-  const old = ["instagram_inbox", "linkedin_my_conversations", "messenger_threads"].map((tool) => ({
-    ...first,
-    id: `c:${tool}:x1`,
-    kind: "conversation" as const,
-    service: tool.split("_")[0] ?? tool,
-  }));
-  saved.view.nodes.push(...old);
+  const theme = saved?.view.themes[0];
+  if (saved === undefined || first === undefined || theme === undefined)
+    throw new Error("no saved map");
+  const services = ["Instagram", "LinkedIn", "Messenger"];
+  saved.view.themes.push({ ...theme, id: "t-old", name: "Old chats" });
+  saved.view.nodes.push(
+    ...services.map((service) => ({
+      ...first,
+      id: `c:${service.toLowerCase()}_x:x1`,
+      kind: "conversation" as const,
+      theme: "t-old",
+      service,
+    })),
+  );
+  saved.view.legend.services.push(...services.map((name) => ({ name, color: "#000000" })));
   await api.state?.set("map", saved);
   await api.state?.delete("grouping");
   options.features = ["state"];
@@ -123,28 +130,11 @@ test("a map saved with Instagram, LinkedIn and Messenger circles loads without t
   const next = new MindMap(api);
   await next.load();
   const shown = goodMap(next.view(NOW + 5 * MINUTE));
-  expect(shown.map.nodes.map((n) => n.id).filter((id) => /^c:/.test(id))).toEqual([]);
   expect(shown.map.nodes).toHaveLength(3);
-});
-
-test("a saved map holding only those circles is not shown", async () => {
-  const sessions = three();
-  const options = { sessions, ask: model().ask, features: ["state", "llm-ask"] };
-  const api = fakeApi(options);
-  goodMap(await settled(new MindMap(api), NOW));
-  await new Promise((done) => setTimeout(done, 0));
-  const saved = await api.state?.get<{ view: MapView; at: number }>("map");
-  const first = saved?.view.nodes[0];
-  if (saved === undefined || first === undefined) throw new Error("no saved map");
-  saved.view.nodes = [{ ...first, id: "c:instagram_inbox:x1", kind: "conversation" }];
-  await api.state?.set("map", saved);
-  await api.state?.delete("grouping");
-  options.features = ["state"];
-  sessions.splice(0, 3, session({ title: "Fresh one", cwd: SHOP, state: "working" }));
-
-  const next = new MindMap(api);
-  await next.load();
-  expect(next.view(NOW + 5 * MINUTE).state).toBe("error");
+  expect(shown.map.nodes.every((n) => n.kind === "session")).toBe(true);
+  expect(shown.map.themes.map((t) => t.id)).not.toContain("t-old");
+  expect(shown.map.legend.services.map((s) => s.name)).toEqual([]);
+  expect(shown.map.footer.conversations).toBe(0);
 });
 
 test("a stale saved map is never shown when its items are all gone", async () => {
